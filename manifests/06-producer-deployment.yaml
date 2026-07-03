@@ -1,0 +1,31 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: producer
+  namespace: ev-platform
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: producer
+  template:
+    metadata:
+      labels:
+        app: producer
+    spec:
+      containers:
+      - name: producer
+        image: ghcr.io/fengmi15/ev-platform:v1.2.0
+        imagePullPolicy: IfNotPresent
+        command: ["python", "src/producer.py", "--speed", "60"]
+        envFrom:
+        - configMapRef:
+            name: ev-platform-config
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "100m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+      restartPolicy: Always
