@@ -1,0 +1,26 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.reportAgent.deployment.name }}
+  namespace: {{ .Values.namespace }}
+spec:
+  replicas: {{ .Values.reportAgent.deployment.replicas }}
+  selector:
+    matchLabels:
+      app: {{ .Values.reportAgent.labels.app }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.reportAgent.labels.app }}
+    spec:
+      containers:
+      - name: {{ .Values.reportAgent.container.name }}
+        image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+        imagePullPolicy: {{ .Values.image.pullPolicy }}
+        command: {{ .Values.reportAgent.container.command | toJson }}
+        envFrom:
+        - configMapRef:
+            name: {{ .Values.configmap.name }}
+        resources:
+          {{- toYaml .Values.reportAgent.resources | nindent 10 }}
+      restartPolicy: {{ .Values.restartPolicy }}

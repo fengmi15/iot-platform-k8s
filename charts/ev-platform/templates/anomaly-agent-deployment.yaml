@@ -1,0 +1,26 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.anomalyAgent.deployment.name }}
+  namespace: {{ .Values.namespace }}
+spec:
+  replicas: {{ .Values.anomalyAgent.deployment.replicas }}
+  selector:
+    matchLabels:
+      app: {{ .Values.anomalyAgent.labels.app }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.anomalyAgent.labels.app }}
+    spec:
+      containers:
+      - name: {{ .Values.anomalyAgent.container.name }}
+        image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+        imagePullPolicy: {{ .Values.image.pullPolicy }}
+        command: {{ .Values.anomalyAgent.container.command | toJson }}
+        envFrom:
+        - configMapRef:
+            name: {{ .Values.configmap.name }}
+        resources:
+          {{- toYaml .Values.anomalyAgent.resources | nindent 10 }}
+      restartPolicy: {{ .Values.restartPolicy }}

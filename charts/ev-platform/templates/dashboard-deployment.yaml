@@ -1,0 +1,29 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.dashboard.deployment.name }}
+  namespace: {{ .Values.namespace }}
+spec:
+  replicas: {{ .Values.dashboard.deployment.replicas }}
+  selector:
+    matchLabels:
+      app: {{ .Values.dashboard.labels.app }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.dashboard.labels.app }}
+    spec:
+      containers:
+      - name: {{ .Values.dashboard.container.name }}
+        image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+        imagePullPolicy: IfNotPresent
+        command: {{ .Values.dashboard.container.command | toJson }}
+        ports:
+        - containerPort: {{ .Values.dashboard.service.port }}
+        envFrom:
+        - configMapRef:
+            name: {{ .Values.configmap.name }}
+        resources:
+          requests:
+            {{- toYaml .Values.dashboard.resources | nindent 10 }}
+      restartPolicy: {{ .Values.restartPolicy }}

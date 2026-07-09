@@ -1,0 +1,75 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ .Values.kafka.statefulset.name }}
+  namespace: {{ .Values.namespace }}
+spec:
+  serviceName: {{ .Values.kafka.service.name }}
+  replicas: {{ .Values.kafka.statefulset.replicas }}
+  selector:
+    matchLabels:
+      app: {{ .Values.kafka.labels.app }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.kafka.labels.app }}
+    spec:
+      initContainers:
+      - name: {{ .Values.kafka.initContainer.name }}
+        image: {{ .Values.kafka.initContainer.image }}
+        command: {{ .Values.kafka.initContainer.command | toJson }}
+      containers:
+      - name: {{ .Values.kafka.container.name }}
+        image: {{ .Values.kafka.container.image }}
+        ports:
+        - containerPort: {{ .Values.kafka.service.ports.broker.targetPort }}
+          name: {{ .Values.kafka.service.ports.broker.name }}
+        - containerPort: {{ .Values.kafka.service.ports.host.targetPort }}
+          name: {{ .Values.kafka.service.ports.host.name }}
+        env:
+        - name: KAFKA_BROKER_ID
+          value: "{{ .Values.kafka.config.brokerId }}"
+        - name: KAFKA_ZOOKEEPER_CONNECT
+          value: "{{ .Values.kafka.config.zookeeperConnect }}"
+        - name: KAFKA_LISTENERS
+          value: "{{ .Values.kafka.config.listeners }}"
+        - name: KAFKA_ADVERTISED_LISTENERS
+          value: "{{ .Values.kafka.config.advertisedListeners }}"
+        - name: KAFKA_LISTENER_SECURITY_PROTOCOL_MAP
+          value: "{{ .Values.kafka.config.listenerSecurityProtocolMap }}"
+        - name: KAFKA_INTER_BROKER_LISTENER_NAME
+          value: "{{ .Values.kafka.config.interBrokerListenerName }}"
+        - name: KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR
+          value: "{{ .Values.kafka.config.offsetsTopicReplicationFactor }}"
+        - name: KAFKA_AUTO_CREATE_TOPICS_ENABLE
+          value: "{{ .Values.kafka.config.autoCreateTopicsEnable }}"
+        - name: KAFKA_LOG_RETENTION_HOURS
+          value: "{{ .Values.kafka.config.logRetentionHours }}"
+        - name: KAFKA_LOG_DIRS
+          value: "{{ .Values.kafka.config.logDirs }}"
+        volumeMounts:
+        - name: {{ .Values.kafka.volume.name }}
+          mountPath: {{ .Values.kafka.volume.mountPath }}
+        livenessProbe:
+          exec:
+            command:
+            - kafka-broker-api-versions
+            - --bootstrap-server=localhost:{{ .Values.kafka.ports.host.containerPort }}
+          initialDelaySeconds: {{ .Values.kafka.livenessProbe.initialDelaySeconds }}
+          periodSeconds: {{ .Values.kafka.livenessProbe.periodSeconds }}
+          timeoutSeconds: {{ .Values.kafka.livenessProbe.timeoutSeconds }}
+          failureThreshold: {{ .Values.kafka.livenessProbe.failureThreshold }}
+        readinessProbe:
+          exec:
+            command:
+            - kafka-broker-api-versions
+            - --bootstrap-server=localhost:{{ .Values.kafka.ports.host.containerPort }}
+          initialDelaySeconds: {{ .Values.kafka.readinessProbe.initialDelaySeconds }}
+          periodSeconds: {{ .Values.kafka.readinessProbe.periodSeconds }}
+          timeoutSeconds: {{ .Values.kafka.readinessProbe.timeoutSeconds }}
+          failureThreshold: {{ .Values.kafka.readinessProbe.failureThreshold }}
+        resources:
+          {{- toYaml .Values.kafka.resources | nindent 10 }}
+      volumes:
+      - name: {{ .Values.kafka.volume.name }}
+        emptyDir: {}

@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.kafka.service.name }}
+  namespace: {{ .Values.namespace }}
+  labels:
+    app: {{ .Values.kafka.labels.app }}
+spec:
+  selector:
+    app: {{ .Values.kafka.labels.app }}
+  ports:
+  - port: {{ .Values.kafka.service.ports.broker.port }}
+    targetPort: {{ .Values.kafka.service.ports.broker.targetPort }}
+    name: {{ .Values.kafka.service.ports.broker.name }}
+  - port: {{ .Values.kafka.service.ports.host.port }}
+    targetPort: {{ .Values.kafka.service.ports.host.targetPort }}
+    name: {{ .Values.kafka.service.ports.host.name }}

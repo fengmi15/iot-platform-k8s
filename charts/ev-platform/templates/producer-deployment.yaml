@@ -1,0 +1,29 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.producer.deployment.name }}
+  namespace: {{ .Values.namespace }}
+spec:
+  replicas: {{ .Values.producer.deployment.replicas }}
+  selector:
+    matchLabels:
+      app: {{ .Values.producer.labels.app }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.producer.labels.app }}
+    spec:
+      containers:
+      - name: {{ .Values.producer.container.name }}
+        image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+        imagePullPolicy: {{ .Values.image.pullPolicy }}
+        command: ["python", "src/producer.py", "--speed", "{{ .Values.producer.speedMultiplier | toString }}"]
+        env:
+        - name: KAFKA_BROKER
+          valueFrom:
+            configMapKeyRef:
+              name: {{ .Values.configmap.name }}
+              key: KAFKA_BROKER
+        resources:
+          {{- toYaml .Values.producer.resources | nindent 10 }}
+      restartPolicy: {{ .Values.restartPolicy }}

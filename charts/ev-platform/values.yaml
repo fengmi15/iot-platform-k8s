@@ -1,0 +1,257 @@
+namespace: ev-platform
+namespaceLabel: ev-charging
+pythonUnbuffered: "1"
+restartPolicy: Always
+
+configmap:
+  name: ev-platform-config
+  kafkaBroker: "kafka-broker-0.kafka-broker.ev-platform.svc.cluster.local:29092"
+
+image:
+  repository: ghcr.io/fengmi15/ev-platform
+  tag: "v1.2.0"
+  pullPolicy: IfNotPresent
+
+zookeeper:
+  labels:
+    app: zookeeper
+
+  statefulset:
+    name: zookeeper
+    replicas: 1
+
+  service:
+    name: zookeeper
+    clusterIP: None
+    port: 2181
+    targetPort: 2181
+    portName: client
+
+  container:
+    name: zookeeper
+    image: confluentinc/cp-zookeeper:7.6.0
+
+  config:
+    clientPort: "2181"
+    tickTime: "2000"
+
+  volume:
+    dataName: zookeeper-data
+    dataMountPath: /var/lib/zookeeper/data
+    logsName: zookeeper-logs
+    logsMountPath: /var/lib/zookeeper/log
+
+  livenessProbe:
+    initialDelaySeconds: 20
+    periodSeconds: 10
+
+  readinessProbe:
+    initialDelaySeconds: 15
+    periodSeconds: 5
+
+  resources:
+    requests:
+      memory: "512Mi"
+      cpu: "250m"
+    limits:
+      memory: "1Gi"
+      cpu: "500m"
+
+kafka:
+  labels:
+    app: kafka
+
+  statefulset:
+    name: kafka-broker
+    replicas: 1
+
+  service:
+    name: kafka-broker
+    type: ClusterIP
+    ports:
+      broker:
+        port: 29092
+        targetPort: 29092
+        name: broker
+      host:
+        port: 9092
+        targetPort: 9092
+        name: host
+
+  initContainer:
+    name: wait-for-zookeeper
+    image: busybox:1.35
+    command:
+      - sh
+      - -c
+      - until nslookup zookeeper.ev-platform.svc.cluster.local; do echo waiting for zookeeper; sleep 2; done
+
+  container:
+    name: kafka
+    image: confluentinc/cp-kafka:7.6.0
+
+  ports:
+    broker:
+      containerPort: 29092
+      name: broker
+    host:
+      containerPort: 9092
+      name: host
+
+  config:
+    brokerId: "1"
+    zookeeperConnect: "zookeeper:2181"
+    listeners: "PLAINTEXT://0.0.0.0:29092,PLAINTEXT_HOST://0.0.0.0:9092"
+    advertisedListeners: "PLAINTEXT://kafka-broker-0.kafka-broker.ev-platform.svc.cluster.local:29092,PLAINTEXT_HOST://localhost:9092"
+    listenerSecurityProtocolMap: "PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT"
+    interBrokerListenerName: "PLAINTEXT"
+    offsetsTopicReplicationFactor: "1"
+    autoCreateTopicsEnable: "true"
+    logRetentionHours: "24"
+    logDirs: "/var/lib/kafka/data"
+
+  volume:
+    name: kafka-data
+    mountPath: /var/lib/kafka/data
+
+  livenessProbe:
+    initialDelaySeconds: 60
+    periodSeconds: 15
+    timeoutSeconds: 10
+    failureThreshold: 5
+
+  readinessProbe:
+    initialDelaySeconds: 45
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 5
+
+  resources:
+    requests:
+      memory: "1Gi"
+      cpu: "500m"
+    limits:
+      memory: "2Gi"
+      cpu: "1000m"
+
+producer:
+  labels:
+    app: producer
+
+  deployment:
+    name: producer
+    replicas: 1
+
+  container:
+    name: producer
+    command:
+      - python
+      - src/producer.py
+      - --speed
+      - "60"
+  
+  speedMultiplier: 60  # Add this line
+
+  resources:
+    requests:
+      memory: "256Mi"
+      cpu: "100m"
+    limits:
+      memory: "512Mi"
+      cpu: "500m"
+
+streamAgent:
+  labels:
+    app: stream-agent
+
+  deployment:
+    name: stream-agent
+    replicas: 1
+
+  container:
+    name: stream-agent
+    command:
+      - python
+      - src/stream_agent.py
+
+  resources:
+    requests:
+      memory: "256Mi"
+      cpu: "100m"
+    limits:
+      memory: "512Mi"
+      cpu: "500m"
+
+anomalyAgent:
+  labels:
+    app: anomaly-agent
+
+  deployment:
+    name: anomaly-agent
+    replicas: 1
+
+  container:
+    name: anomaly-agent
+    command:
+      - python
+      - src/anomaly_agent.py
+
+  resources:
+    requests:
+      memory: "256Mi"
+      cpu: "100m"
+    limits:
+      memory: "512Mi"
+      cpu: "500m"
+
+reportAgent:
+  labels:
+    app: report-agent
+
+  deployment:
+    name: report-agent
+    replicas: 1
+
+  container:
+    name: report-agent
+    command:
+      - python
+      - src/report_agent.py
+
+  resources:
+    requests:
+      memory: "256Mi"
+      cpu: "100m"
+    limits:
+      memory: "512Mi"
+      cpu: "500m"
+
+dashboard:
+  labels:
+    app: dashboard
+  deployment:
+    name: dashboard
+    replicas: 1
+
+  container:
+    name: dashboard
+    command:
+      - streamlit
+      - run
+      - dashboard.py
+      - --server.address=0.0.0.0
+      - --server.port=8501
+  service:
+    name: dashboard
+    type: NodePort
+    port: 8501
+    targetPort: 8501
+    nodePort: 30501
+    protocol: TCP
+  resources:
+    requests:
+      memory: "512Mi"
+      cpu: "200m"
+    limits:
+      memory: "1Gi"
+      cpu: "500m"

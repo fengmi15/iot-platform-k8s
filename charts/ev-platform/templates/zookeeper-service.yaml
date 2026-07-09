@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.zookeeper.service.name }}
+  namespace: {{ .Values.namespace }}
+  labels:
+    app: {{ .Values.zookeeper.labels.app }}
+spec:
+  clusterIP: {{ .Values.zookeeper.service.clusterIP }}
+  selector:
+    app: {{ .Values.zookeeper.labels.app }}
+  ports:
+  - port: {{ .Values.zookeeper.service.port }}
+    targetPort: {{ .Values.zookeeper.service.targetPort }}
+    name: {{ .Values.zookeeper.service.portName }}

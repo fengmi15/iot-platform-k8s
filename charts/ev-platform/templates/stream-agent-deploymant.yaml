@@ -1,0 +1,26 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.streamAgent.deployment.name }}
+  namespace: {{ .Values.namespace }}
+spec:
+  replicas: {{ .Values.streamAgent.deployment.replicas }}
+  selector:
+    matchLabels:
+      app: {{ .Values.streamAgent.labels.app }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.streamAgent.labels.app }}
+    spec:
+      containers:
+      - name: {{ .Values.streamAgent.container.name }}
+        image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+        imagePullPolicy: {{ .Values.image.pullPolicy }}
+        command: {{ .Values.streamAgent.container.command | toJson }}
+        envFrom:
+        - configMapRef:
+            name: {{ .Values.configmap.name }}
+        resources:
+          {{- toYaml .Values.streamAgent.resources | nindent 10 }}
+      restartPolicy: {{ .Values.restartPolicy }}

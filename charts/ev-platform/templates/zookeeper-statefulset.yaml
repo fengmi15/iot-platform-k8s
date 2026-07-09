@@ -1,0 +1,55 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ .Values.zookeeper.statefulset.name }}
+  namespace: {{ .Values.namespace }}
+spec:
+  serviceName: {{ .Values.zookeeper.service.name }}
+  replicas: {{ .Values.zookeeper.statefulset.replicas }}
+  selector:
+    matchLabels:
+      app: {{ .Values.zookeeper.labels.app }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.zookeeper.labels.app }}
+    spec:
+      containers:
+      - name: {{ .Values.zookeeper.container.name }}
+        image: {{ .Values.zookeeper.container.image }}
+        ports:
+        - containerPort: {{ .Values.zookeeper.service.targetPort }}
+          name: {{ .Values.zookeeper.service.portName }}
+        env:
+        - name: ZOOKEEPER_CLIENT_PORT
+          value: "{{ .Values.zookeeper.config.clientPort }}"
+        - name: ZOOKEEPER_TICK_TIME
+          value: "{{ .Values.zookeeper.config.tickTime }}"
+        volumeMounts:
+        - name: {{ .Values.zookeeper.volume.dataName }}
+          mountPath: {{ .Values.zookeeper.volume.dataMountPath }}
+        - name: {{ .Values.zookeeper.volume.logsName }}
+          mountPath: {{ .Values.zookeeper.volume.logsMountPath }}
+        livenessProbe:
+          exec:
+            command:
+            - sh
+            - -c
+            - "echo srvr | nc localhost {{ .Values.zookeeper.service.targetPort }} | grep -q Mode"
+          initialDelaySeconds: {{ .Values.zookeeper.livenessProbe.initialDelaySeconds }}
+          periodSeconds: {{ .Values.zookeeper.livenessProbe.periodSeconds }}
+        readinessProbe:
+          exec:
+            command:
+            - sh
+            - -c
+            - "echo srvr | nc localhost {{ .Values.zookeeper.service.targetPort }} | grep -q Mode"
+          initialDelaySeconds: {{ .Values.zookeeper.readinessProbe.initialDelaySeconds }}
+          periodSeconds: {{ .Values.zookeeper.readinessProbe.periodSeconds }}
+        resources:
+          {{- toYaml .Values.zookeeper.resources | nindent 10 }}
+      volumes:
+      - name: {{ .Values.zookeeper.volume.dataName }}
+        emptyDir: {}
+      - name: {{ .Values.zookeeper.volume.logsName }}
+        emptyDir: {}
