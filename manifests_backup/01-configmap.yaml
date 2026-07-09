@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ev-platform-config
+  namespace: ev-platform
+data:
+  KAFKA_BROKER: "kafka-broker-0.kafka-broker.ev-platform.svc.cluster.local:29092"
+  PYTHONUNBUFFERED: "1"
